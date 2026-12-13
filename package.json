@@ -1,0 +1,22 @@
+{
+  "name": "routex-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "jose": "5.9.3",
+    "next": "14.2.15",
+    "nodemailer": "6.9.15",
+    "postgres": "3.4.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

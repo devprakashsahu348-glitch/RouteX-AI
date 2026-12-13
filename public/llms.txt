@@ -1,0 +1,13 @@
+# RouteX AI
+> Every Destination Has a Way. RouteX AI is a free travel planner that finds the cheapest, fastest and most practical way to reach any destination in India by combining trains, buses, flights and ferries, including connecting routes and independent return journeys.
+
+Fares and times are distance-based estimates, not live availability. Tickets are booked on official provider sites.
+
+## Pages
+- [Plan a journey](/plan): enter origin, destination, extra stops, dates, travellers and budget
+- [About](/about): how routes are estimated
+- [FAQ](/faq): common questions
+- [Contact](/contact): devprakashsahu348@gmail.com
+- [Privacy policy](/privacy), [Cookie policy](/cookies), [Terms](/terms)
+
+Owner: Dev Prakash Sahu
