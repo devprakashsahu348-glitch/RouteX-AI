@@ -1,6 +1,3 @@
--- RouteX AI schema for Supabase. Optional: the app also creates these tables automatically.
--- Run in Supabase > SQL Editor. Row Level Security is ON with no public policies, so the
--- public anon API cannot read these tables. Only the server (direct database connection) can.
 
 create table if not exists users (
   id serial primary key, name text not null, email text unique not null,

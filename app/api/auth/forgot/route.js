@@ -5,7 +5,7 @@ import { sendMail } from '@/lib/mail';
 import { SITE } from '@/lib/site';
 import { fail, ok, clean } from '@/lib/api';
 
-const SAME = 'If that email has an account, a reset link is on its way. It works for 30 minutes and only once.';
+const SAME = 'If that email has an account, a reset link is on its way. It expires soon and works once.';
 
 export async function POST(req) {
   try {
@@ -14,7 +14,7 @@ export async function POST(req) {
     if (!validEmail(email)) return fail('Enter a valid email address.');
     const sql = await ready();
     const k1 = `forgot:${email}`, k2 = `forgotip:${clientIp()}`;
-    if ((await tooMany(sql, k1, 3, 60)) || (await tooMany(sql, k2, 10, 60))) return fail('Too many requests. Try again in an hour.', 429);
+    if ((await tooMany(sql, k1, 3, 60)) || (await tooMany(sql, k2, 10, 60))) return fail('Too many requests. Please try again later.', 429);
     await record(sql, k1); await record(sql, k2);
     const rows = await sql`SELECT id FROM users WHERE email = ${email}`;
     if (rows.length) {

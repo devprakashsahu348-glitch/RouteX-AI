@@ -12,7 +12,7 @@ export async function POST(req) {
     if (b.password !== b.confirm) return fail('The two passwords do not match.');
     const sql = await ready();
     const ipKey = `signup:${clientIp()}`;
-    if (await tooMany(sql, ipKey, 8, 60)) return fail('Too many sign-ups from this network. Try again in an hour.', 429);
+    if (await tooMany(sql, ipKey, 8, 60)) return fail('Too many attempts. Please try again later.', 429);
     await record(sql, ipKey);
     const hash = await hashPassword(b.password);
     const rows = await sql`INSERT INTO users (name, email, password_hash, utm) VALUES (${name}, ${email}, ${hash}, ${JSON.stringify(cleanUtm(b.utm))}::jsonb)

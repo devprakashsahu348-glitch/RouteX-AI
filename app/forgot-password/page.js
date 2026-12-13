@@ -7,7 +7,7 @@ export default function Forgot() {
   return (
     <div className="auth"><div className="card">
       <h1 style={{ fontSize: '2rem' }}>Reset your password</h1>
-      <p className="muted sm">Enter your registered email. We will send a link that works once for 30 minutes.</p>
+      <p className="muted sm">Enter your registered email. We will send a one-time link.</p>
       <Form action="/api/auth/forgot" submit="Send reset link" success="Check your email."
         fields={[{ name: 'email', label: 'Email address', type: 'email', auto: 'email' }]}
         footer={<p className="sm" style={{ marginTop: 14 }}><Link href="/login">Back to log in</Link></p>} />
