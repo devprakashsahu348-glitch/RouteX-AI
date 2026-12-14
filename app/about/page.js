@@ -8,7 +8,7 @@ export default function About() {
     <p className="lead">{SITE.tagline} Our mission is to find the smartest, cheapest and fastest way to reach any destination.</p>
     <h2>The problem</h2><p>Reaching a place like Rameswaram can mean checking trains, nearby stations, buses and flights on separate sites, then adding the costs by hand. When the direct train is full, most tools stop.</p>
     <h2>What RouteX AI does</h2><p>It treats cities as points and every train, bus, flight and ferry as a link, then searches connected legs and ranks the results. Return trips are searched separately, and extra stops are added to one budget.</p>
-    <h2>How accurate is it?</h2><p>Fares and durations are estimates based on distance. RouteX AI does not hold live seat data. It never marks a route as confirmed, and sends you to the official booking site for every leg.</p>
+    <h2>How accurate is it?</h2><p>Fares and durations are estimates based on distance. RouteX AI does not hold live seat data. It never marks a route as confirmed, and asks you to confirm every leg with the official operator.</p>
     <h2>Author</h2><p><strong>{SITE.owner}</strong> created RouteX AI as a computer science project. Write to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
     <p><Link className="btn" href="/plan">Plan a journey</Link></p>
   </div></section></>);

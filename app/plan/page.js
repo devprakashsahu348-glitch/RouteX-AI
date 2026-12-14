@@ -8,7 +8,6 @@ import { CITIES, MODES, findRoutes, suggest, pick, fmtHours, inr, matchCity } fr
 import { meta } from '@/lib/site';
 
 export const metadata = meta('Plan a journey', 'Enter your start, destination, extra stops, dates and budget. RouteX AI compares cheapest, fastest and connecting routes by train, bus, flight and ferry.', '/plan', true);
-const BOOK = { train: ['IRCTC', 'https://www.irctc.co.in/'], bus: ['redBus', 'https://www.redbus.in/'], flight: ['ixigo', 'https://www.ixigo.com/'], ship: ['Andaman Administration', 'https://www.andamans.gov.in/'] };
 
 function Route({ label, r, n }) {
   return (
@@ -17,11 +16,11 @@ function Route({ label, r, n }) {
       {r.legs.map((l, i) => (
         <div className="leg" key={i}>
           <Icon name={l.mode} />
-          <span><strong>{l.from} to {l.to}</strong><br /><span className="muted sm">{MODES[l.mode]} · about {l.km} km · book on <a href={BOOK[l.mode][1]} target="_blank" rel="noopener noreferrer nofollow">{BOOK[l.mode][0]}</a></span></span>
+          <span><strong>{l.from} to {l.to}</strong><br /><span className="muted sm">{MODES[l.mode]} · about {l.km} km</span></span>
           <span><strong>{inr(l.fare)}</strong> each<br /><span className="muted sm">{fmtHours(l.hours)}</span></span>
         </div>
       ))}
-      <p className="muted sm" style={{ margin: '8px 0 0' }}>Estimate. Availability not confirmed. Includes about 3h wait per transfer.</p>
+      <p className="muted sm" style={{ margin: '8px 0 0' }}>Estimate. Availability not confirmed: check seats and fares with the official operator before you book. Includes about 3h wait per transfer.</p>
     </article>
   );
 }

@@ -12,7 +12,7 @@ const features = [
   ['route', 'Routes that connect', 'No direct train? RouteX AI searches up to four connected legs across trains, buses, flights and ferries.'],
   ['wallet', 'Budget in view', 'See the fare for every leg and the total for all travellers against the budget you set.'],
   ['flight', 'Return by a different way', 'The trip home is searched on its own, so it can be cheaper than going back the way you came.'],
-  ['shield', 'Honest about availability', 'Every result is marked as an estimate. We link to the official site to confirm seats and price.'],
+  ['shield', 'Honest about availability', 'Every result is marked as an estimate. Confirm seats and price with the official operator before you book.'],
 ];
 
 export default async function Home() {
@@ -46,7 +46,7 @@ export default async function Home() {
               <li>Enter your start, destination and any extra cities.</li>
               <li>RouteX AI links every city by train, bus, flight and ferry, then searches the combinations.</li>
               <li>You compare cheapest, fastest and smart alternative routes, then a return route.</li>
-              <li>Open the official site for each leg to confirm seats and book.</li>
+              <li>Confirm seats and fares with the official operator for each leg, then book there.</li>
             </ol>
             <Link className="btn" href="/plan">Start planning</Link>
           </div>
