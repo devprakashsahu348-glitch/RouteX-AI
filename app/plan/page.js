@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Planner from '@/components/Planner';
 import Crumbs from '@/components/Crumbs';
@@ -7,7 +7,7 @@ import { getSession } from '@/lib/auth';
 import { CITIES, MODES, findRoutes, suggest, pick, fmtHours, inr, matchCity } from '@/lib/routes';
 import { meta } from '@/lib/site';
 
-export const metadata = meta('Plan a journey', 'Enter your start, destination, extra stops, dates and budget. RouteX AI compares cheapest, fastest and connecting routes by train, bus, flight and ferry.', '/plan');
+export const metadata = meta('Plan a journey', 'Enter your start, destination, extra stops, dates and budget. RouteX AI compares cheapest, fastest and connecting routes by train, bus, flight and ferry.', '/plan', true);
 const BOOK = { train: ['IRCTC', 'https://www.irctc.co.in/'], bus: ['redBus', 'https://www.redbus.in/'], flight: ['ixigo', 'https://www.ixigo.com/'], ship: ['Andaman Administration', 'https://www.andamans.gov.in/'] };
 
 function Route({ label, r, n }) {
@@ -28,6 +28,7 @@ function Route({ label, r, n }) {
 
 export default async function Plan({ searchParams }) {
   const sp = searchParams, session = await getSession();
+  if (!session) redirect('/login?next=' + encodeURIComponent('/plan?' + new URLSearchParams(sp).toString()));
   const from = matchCity(sp.from), to = matchCity(sp.to);
   const stopText = (sp.stops || '').split(',').map((s) => s.trim()).filter(Boolean);
   const stops = stopText.map(matchCity).filter(Boolean);

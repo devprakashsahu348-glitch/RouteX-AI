@@ -1,8 +1,9 @@
 import { CITIES } from '@/lib/routes';
 
-export default function Planner({ v = {} }) {
+export default function Planner({ v = {}, locked = false }) {
   return (
     <form action="/plan" method="get" className="card" aria-label="Journey planner">
+      {locked && <p className="msg ok" style={{ marginBottom: 14 }}>Log in or sign up free to plan your journey.</p>}
       <datalist id="cities">{Object.keys(CITIES).map((c) => <option key={c} value={c} />)}</datalist>
       <div className="row2">
         <div className="f"><label htmlFor="from">From</label><input id="from" name="from" list="cities" required defaultValue={v.from} placeholder="Bhubaneswar" autoComplete="off" /></div>
@@ -22,7 +23,7 @@ export default function Planner({ v = {} }) {
           <option value="cheapest">Lowest cost</option><option value="fastest">Shortest time</option><option value="comfortable">Comfort</option><option value="fewest">Fewest transfers</option>
         </select>
       </div>
-      <button className="btn" type="submit" style={{ width: '100%' }}>Plan my journey</button>
+      <button className="btn" type="submit" style={{ width: '100%' }}>{locked ? 'Log in to plan' : 'Plan my journey'}</button>
     </form>
   );
 }

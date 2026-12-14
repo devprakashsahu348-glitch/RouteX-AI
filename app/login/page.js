@@ -14,7 +14,7 @@ export default function Login({ searchParams }) {
       {searchParams.reset && <p className="msg ok" role="status">Password updated. Log in with your new password.</p>}
       <Form action="/api/auth/login" submit="Log in" redirect={next} success="Logged in."
         fields={[{ name: 'email', label: 'Email address', type: 'email', auto: 'email' }, { name: 'password', label: 'Password', type: 'password', auto: 'current-password' }, { name: 'remember', type: 'checkbox', label: 'Remember me' }]}
-        footer={<p className="sm authlinks"><Link href="/forgot-password">Forgot password?</Link><span>Don’t have an account? <Link href="/signup">Sign up</Link></span><Link href="/plan">Continue as guest</Link></p>} />
+        footer={<p className="sm authlinks"><Link href="/forgot-password">Forgot password?</Link><span>Don’t have an account? <Link href="/signup">Sign up</Link></span></p>} />
     </div></AuthShell>
   );
 }

@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import Planner from '@/components/Planner';
 import Faq from '@/components/Faq';
 import { meta } from '@/lib/site';
+import { getSession } from '@/lib/auth';
 
 export const metadata = { ...meta('RouteX AI: Smart Travel Planner for India', 'Find the cheapest, fastest and most practical way to any destination. RouteX AI joins trains, buses, flights and ferries into one journey, with a separate return route.', '/'), title: { absolute: 'RouteX AI: Smart Travel Planner for India' } };
 
@@ -14,7 +15,8 @@ const features = [
   ['shield', 'Honest about availability', 'Every result is marked as an estimate. We link to the official site to confirm seats and price.'],
 ];
 
-export default function Home() {
+export default async function Home() {
+  const session = await getSession();
   return (
     <>
       <section className="hero">
@@ -25,7 +27,7 @@ export default function Home() {
             <div className="modes" aria-label="Transport modes covered"><Icon name="train" /><Icon name="bus" /><Icon name="flight" /><Icon name="ship" /></div>
             <Image src="/logo-full.webp" alt="RouteX AI logo: a road leaving a map pin past a train, bus, plane and ship" width={420} height={224} priority style={{ maxWidth: '100%', height: 'auto' }} />
           </div>
-          <Planner />
+          <Planner locked={!session} />
         </div>
       </section>
       <section className="sec">

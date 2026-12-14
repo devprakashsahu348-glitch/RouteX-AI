@@ -4,7 +4,7 @@
 Fares and times are distance-based estimates, not live availability. Tickets are booked on official provider sites.
 
 ## Pages
-- [Plan a journey](/plan): enter origin, destination, extra stops, dates, travellers and budget
+- [Plan a journey](/plan): free account required; enter origin, destination, extra stops, dates, travellers and budget
 - [About](/about): how routes are estimated
 - [FAQ](/faq): common questions
 - [Contact](/contact): devprakashsahu348@gmail.com

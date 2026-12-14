@@ -18,7 +18,7 @@ export default function Signup() {
           { name: 'confirm', label: 'Confirm password', type: 'password', auto: 'new-password', min: 8 },
           { name: 'terms', type: 'checkbox', required: true, label: <>I agree to the <Link href="/terms">terms and conditions</Link> and <Link href="/privacy">privacy policy</Link>.</> },
         ]}
-        footer={<p className="sm authlinks"><span>Already have an account? <Link href="/login">Log in</Link></span><Link href="/plan">Continue as guest</Link></p>} />
+        footer={<p className="sm authlinks"><span>Already have an account? <Link href="/login">Log in</Link></span></p>} />
     </div></AuthShell>
   );
 }
