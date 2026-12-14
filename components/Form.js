@@ -30,10 +30,17 @@ export default function Form({ action, fields, submit, success, redirect, hidden
     <form onSubmit={onSubmit} noValidate={false}>
       {state.status === 'ok' && <p className="msg ok" role="status">{state.msg}</p>}
       {state.status === 'error' && <p className="msg err" role="alert">{state.msg}</p>}
-      {fields.map((f) => (
+      {fields.map((f) => f.type === 'checkbox' ? (
+        <div className="f chk" key={f.name}><label><input type="checkbox" name={f.name} required={f.required} /> <span>{f.label}</span></label></div>
+      ) : (
         <div className="f" key={f.name}>
           <label htmlFor={f.name}>{f.label}</label>
-          {f.type === 'textarea' ? (
+          {f.type === 'phone' ? (
+            <div className="phone">
+              <select name="cc" aria-label="Country code" defaultValue="+91">{[['+91', 'IN'], ['+977', 'NP'], ['+880', 'BD'], ['+971', 'AE'], ['+65', 'SG'], ['+44', 'UK'], ['+1', 'US'], ['+61', 'AU']].map(([c, n]) => <option key={c} value={c}>{n} {c}</option>)}</select>
+              <input id={f.name} name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={15} />
+            </div>
+          ) : f.type === 'textarea' ? (
             <textarea id={f.name} name={f.name} rows={5} required maxLength={3000} />
           ) : f.type === 'password' ? (
             <div className="pw">

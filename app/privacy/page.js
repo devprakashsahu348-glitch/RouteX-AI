@@ -5,7 +5,7 @@ export default function Privacy() {
   return (<Legal title="Privacy policy" path="/privacy">
     <p>{SITE.name} is run by {SITE.owner}. This policy explains what we collect and why.</p>
     <h2>Data we collect</h2>
-    <ul><li>Account data: your name, email address and password, which is stored securely.</li>
+    <ul><li>Account data: your name, email address, mobile number and password, which is stored securely.</li>
       <li>Trips you choose to save, and messages you send through the contact form.</li>
       <li>Campaign tags such as utm_source, stored with sign-ups and messages to see which links bring visitors.</li>
       <li>Basic technical data, used briefly to keep the service safe.</li>

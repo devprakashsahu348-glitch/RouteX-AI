@@ -2,6 +2,7 @@
 create table if not exists users (
   id serial primary key, name text not null, email text unique not null,
   password_hash text not null, utm jsonb, created_at timestamptz default now());
+alter table users add column if not exists phone text;
 create table if not exists reset_tokens (
   id serial primary key, user_id int not null references users(id) on delete cascade,
   token_hash text unique not null, expires_at timestamptz not null, used_at timestamptz);

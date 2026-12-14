@@ -13,7 +13,7 @@ export async function POST(req) {
     const rows = await sql`SELECT id, name, password_hash FROM users WHERE email = ${email}`;
     const good = rows.length ? await checkPassword(password, rows[0].password_hash) : (await hashPassword(password), false);
     if (!good) { await record(sql, k1); await record(sql, k2); return fail('Email or password is incorrect.', 401); }
-    await createSession(rows[0]);
+    await createSession(rows[0], b.remember === 'on');
     return ok('Welcome back.');
   } catch (e) { console.error('login', e); return fail('We could not log you in right now. Please try again.', 500); }
 }
