@@ -22,7 +22,7 @@ function Route({ label, r, n }) {
           <span><strong>{inr(l.fare)}</strong> each<br /><span className="muted sm">{fmtHours(l.hours)}</span></span>
         </div>
       ))}
-      <p className="muted sm" style={{ margin: '8px 0 0' }}>Estimate. Availability not confirmed: check seats and fares with the official operator before you book. Includes about 3h wait per transfer.</p>
+      <p className="muted sm" style={{ margin: '8px 0 0' }}>Estimate. Availability not confirmed: check that the service runs on your date, and confirm seats and fares with the official operator before you book. Includes about 3h wait per transfer.</p>
     </article>
   );
 }
