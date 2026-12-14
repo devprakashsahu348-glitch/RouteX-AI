@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Planner from '@/components/Planner';
+import RouteMap from '@/components/RouteMap';
 import Crumbs from '@/components/Crumbs';
 import { CopyButton, SaveTrip } from '@/components/Small';
 import { getSession } from '@/lib/auth';
@@ -13,6 +14,7 @@ function Route({ label, r, n }) {
   return (
     <article className="route">
       <header><h3 style={{ margin: 0 }}><span className="tag">{label}</span></h3><div><span className="stat">{inr(r.fare * n)}</span> <span className="muted sm">for {n} traveller{n > 1 ? 's' : ''} · {fmtHours(r.hours)} · {r.transfers} transfer{r.transfers === 1 ? '' : 's'}</span></div></header>
+      <RouteMap legs={r.legs} label="Route" />
       {r.legs.map((l, i) => (
         <div className="leg" key={i}>
           <Icon name={l.mode} />
@@ -54,6 +56,8 @@ export default async function Plan({ searchParams }) {
     const totalNights = Object.values(nights).reduce((a, b) => a + b, 0);
     const rooms = Math.ceil(n / 2), hotel = totalNights * rooms * 1500, food = (totalNights + 1) * n * 600;
     const transport = (goFare + backFare) * n, total = transport + hotel + food;
+    const mapOut = stops.length ? chain.flatMap((c) => c.r?.legs || []) : out[0]?.route.legs || [];
+    const mapBack = back[0]?.route.legs || [];
     const title = `${from} to ${to}${stops.length ? ' via ' + stops.join(', ') : ''}`;
     const url = '/plan?' + new URLSearchParams(Object.fromEntries(Object.entries({ from, to, stops: stops.join(', '), date: sp.date, back: sp.back, n, budget: budget || '', pref }).filter(([, v]) => v))).toString();
     const summary = `${title}. ${n} traveller(s). Transport about ${inr(transport)}, stay about ${inr(hotel)}, food about ${inr(food)}. Total about ${inr(total)}. Estimates only.`;
@@ -69,6 +73,8 @@ export default async function Plan({ searchParams }) {
           </div>
           {budget > 0 && <p className={`msg ${total <= budget ? 'ok' : 'err'}`} style={{ marginTop: 14 }}>{total <= budget ? `Within your ${inr(budget)} budget by about ${inr(budget - total)}.` : `Over your ${inr(budget)} budget by about ${inr(total - budget)}. Try the lowest cost option or fewer nights.`}</p>}
           <p className="muted sm">Stay assumes ₹1,500 per room per night (two share a room) and food at ₹600 per person per day. All figures are estimates.</p>
+          <h3 style={{ marginTop: 18 }}>Your trip on the map</h3>
+          <RouteMap legs={mapOut} back={mapBack} label="Trip overview" />
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><CopyButton text={summary} /><SaveTrip title={title} url={url} summary={summary} loggedIn={!!session} /><button className="btn line noprint" data-print>Print</button></div>
         </div>
 
