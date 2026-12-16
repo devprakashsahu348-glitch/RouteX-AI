@@ -41,8 +41,10 @@ export default async function Plan({ searchParams }) {
   const stopText = (sp.stops || '').split(',').map((s) => s.trim()).filter(Boolean);
   const stops = stopText.map(matchCity).filter(Boolean);
   const unknown = [sp.from && !from && sp.from, sp.to && !to && sp.to, ...stopText.filter((s) => !matchCity(s))].filter(Boolean);
-  const n = Math.min(9, Math.max(1, parseInt(sp.n) || 1)), budget = parseInt(sp.budget) || 0, pref = PREFS.includes(sp.pref) ? sp.pref : 'cheapest';
-  const ok = from && to && from !== to && unknown.length === 0;
+  const n = Math.min(9, Math.max(1, parseInt(sp.n) || 1)), budget = Math.max(0, parseInt(sp.budget) || 0), pref = PREFS.includes(sp.pref) ? sp.pref : 'cheapest';
+  const dateErr = sp.date && sp.back && new Date(sp.back) < new Date(sp.date) ? 'The return date is before the departure date.' : '';
+  const budgetErr = parseInt(sp.budget) < 0 ? 'The budget cannot be negative.' : '';
+  const ok = from && to && from !== to && unknown.length === 0 && !dateErr && !budgetErr;
   const q = (extra) => '/plan?' + new URLSearchParams(Object.fromEntries(Object.entries({ from, to, stops: extra.join(', '), date: sp.date, back: sp.back, n, budget: budget || '', pref }).filter(([, v]) => v))).toString();
 
   let body = null;
@@ -66,11 +68,13 @@ export default async function Plan({ searchParams }) {
     const stay = [...stops, to];
     const nights = Object.fromEntries(stay.map((c) => [c, 1])); nights[to] = Math.max(1, days - stops.length);
     const totalNights = Object.values(nights).reduce((a, b) => a + b, 0);
-    const rooms = Math.ceil(n / 2), nightCost = rooms * 1500 + n * 600;
+    const rooms = Math.ceil(n / 2), nightCost = rooms * 1500 + n * 1100;
     const hotel = totalNights * rooms * 1500, food = (totalNights + 1) * n * 600;
-    const transport = (goFare + retFare) * n, total = transport + hotel + food;
+    const extras = (totalNights + 1) * n * 300 + totalNights * n * 200;
+    const withBuf = (t) => Math.round((t + hotel + food + extras) * 1.1);
+    const transport = (goFare + retFare) * n, total = withBuf(transport);
 
-    const rows = stops.length ? [] : out.map((o) => ({ label: o.label, route: o.route, total: (o.route.fare + retFare) * n + hotel + food, transport: (o.route.fare + retFare) * n }));
+    const rows = stops.length ? [] : out.map((o) => ({ label: o.label, route: o.route, total: withBuf((o.route.fare + retFare) * n), transport: (o.route.fare + retFare) * n }));
     const cheapest = rows.length ? rows.reduce((a, b) => (b.total < a.total ? b : a)) : null;
     const tips = [];
     if (budget > 0) {
@@ -81,7 +85,7 @@ export default async function Plan({ searchParams }) {
 
     const title = `${from} to ${to}${stops.length ? ' via ' + stops.join(', ') : ''}`;
     const url = q(stops);
-    const summary = `${title}. ${n} traveller(s). Transport about ${inr(transport)}, stay about ${inr(hotel)}, food about ${inr(food)}. Total about ${inr(total)}. Estimates unless marked Live.`;
+    const summary = `${title}. ${n} traveller(s). Transport about ${inr(transport)}, stay about ${inr(hotel)}, food, local travel and tickets about ${inr(food + extras)}. Total with a 10% buffer about ${inr(total)}. Estimates unless marked Live.`;
     const detours = alongRoute(mapOut, [from, to, ...stops]);
     const saved = sameWay - retFare;
     const stn = [[from, stationsFor(from)], [to, stationsFor(to)]].filter(([, s]) => s.length > 1);
@@ -93,13 +97,13 @@ export default async function Plan({ searchParams }) {
           <div className="grid g4 kpis">
             <div><span className="muted sm">Transport (both ways)</span><div className="stat">{inr(transport)}</div></div>
             <div><span className="muted sm">Stay, {totalNights} night{totalNights > 1 ? 's' : ''}</span><div className="stat">{inr(hotel)}</div></div>
-            <div><span className="muted sm">Food</span><div className="stat">{inr(food)}</div></div>
-            <div><span className="muted sm">Estimated total</span><div className="stat big">{inr(total)}</div></div>
+            <div><span className="muted sm">Food, local travel, tickets</span><div className="stat">{inr(food + extras)}</div></div>
+            <div><span className="muted sm">Total with 10% buffer</span><div className="stat big">{inr(total)}</div></div>
           </div>
           {tips.map((t) => <p key={t} className={`msg ${budget && total > budget && !(cheapest && cheapest.total <= budget) ? 'err' : 'ok'}`} style={{ marginTop: 14 }}>{t}</p>)}
           <h3 style={{ marginTop: 18 }}>Your trip on the map</h3>
           <RouteMap legs={mapOut} back={mapBack} label="Trip overview" />
-          <p className="muted sm">Stay assumes ₹1,500 per room per night (two share a room) and food at ₹600 per person per day. Train, bus and ship fares are estimates. Flight fares marked Live come from a live price check.</p>
+          <p className="muted sm">Stay assumes ₹1,500 per room per night (two share a room) food at ₹600, local travel at ₹300 and attraction tickets at ₹200 per person per day, plus a 10% emergency buffer. Train, bus and ship fares are estimates. Flight fares marked Live come from a live price check.</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><CopyButton text={summary} /><SaveTrip title={title} url={url} summary={summary} loggedIn /><button className="btn line noprint" data-print>Print</button></div>
         </div>
 
@@ -150,7 +154,7 @@ export default async function Plan({ searchParams }) {
   } else if (sp.from || sp.to) {
     body = (
       <div className="msg err" role="alert">
-        {unknown.length ? `We do not cover ${unknown.join(', ')} yet. Pick a city from the list in the form.` : from && from === to ? 'Start and destination are the same city.' : 'Enter both a start and a destination.'}
+        {unknown.length ? `We do not cover ${unknown.join(', ')} yet. Pick a city from the list in the form.` : from && from === to ? 'Start and destination are the same city.' : dateErr || budgetErr || 'Enter both a start and a destination.'}
         <br />Cities covered: {Object.keys(CITIES).join(', ')}.
       </div>
     );

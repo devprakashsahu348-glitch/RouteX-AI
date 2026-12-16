@@ -15,7 +15,9 @@ export default async function Dashboard() {
   const trips = await sql`SELECT id, title, url, summary, created_at FROM trips WHERE user_id = ${s.uid} ORDER BY created_at DESC LIMIT 50`;
   const first = String(s.name || '').split(' ')[0];
   return (
-    <section className="sec dash"><div className="wrap">
+    <section className="sec dash"><div className="wrap dashgrid">
+      <aside className="side" aria-label="Dashboard menu"><Link href="/dashboard" aria-current="page">Dashboard</Link><Link href="/plan">Plan journey</Link><a href="#trips">Saved trips</a><Link href="/faq">Help and FAQ</Link><Link href="/contact">Contact support</Link></aside>
+      <div>
       <div className="dash-head"><div><p className="muted sm" style={{ margin: 0 }}>Dashboard</p><h1 style={{ fontSize: '2.2rem' }}>Hello, {first}</h1><p className="lead" style={{ margin: 0 }}>Where are we going next?</p></div>
         <Link className="btn" href="/plan"><Icon name="route" /> New journey</Link></div>
       <div className="grid g3" style={{ margin: '24px 0' }}>
@@ -25,7 +27,7 @@ export default async function Dashboard() {
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(280px,380px) minmax(0,1fr)', alignItems: 'start' }} data-plan>
         <div><h2 style={{ fontSize: '1.2rem' }}>Quick plan</h2><Planner /></div>
-        <div>
+        <div id="trips">
           <h2 style={{ fontSize: '1.2rem' }}>Saved trips</h2>
           {trips.length === 0 ? <div className="card"><p className="muted" style={{ margin: 0 }}>Nothing saved yet. Plan a journey and choose Save this trip.</p></div> :
             <div className="grid g2">{trips.map((t) => (
@@ -35,6 +37,6 @@ export default async function Dashboard() {
               </article>))}</div>}
         </div>
       </div>
-    </div></section>
+    </div></div></section>
   );
 }

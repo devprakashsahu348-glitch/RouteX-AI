@@ -21,7 +21,7 @@ export default function RouteCard({ label, r, n, note }) {
       <ol className="tl">
         {r.legs.map((l, i) => (
           <li key={i}>
-            {i > 0 && <p className="wait">Change at {l.from} · about 3h wait · idea: {CITIES[l.from][3].split(',')[0]}</p>}
+            {i > 0 && <p className="wait">Change at {l.from} · about 3h wait · idea: {CITIES[l.from][3].split(',')[0]} · <a href={`/plan?from=${encodeURIComponent(l.from)}&to=${encodeURIComponent(r.legs[r.legs.length - 1].to)}&n=${n}`}>Missed it? Re-plan from here</a></p>}
             <div className="legwrap"><span className={`dot leg-${l.mode}f`}><Icon name={l.mode} /></span>
             <div className="legrow">
               <div><strong>{l.from} to {l.to}</strong><br /><span className="muted sm">{MODES[l.mode]} · about {l.km} km · {fmtHours(l.hours)}</span></div>
