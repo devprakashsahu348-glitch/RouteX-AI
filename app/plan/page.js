@@ -1,30 +1,37 @@
 import { redirect } from 'next/navigation';
-import Icon from '@/components/Icon';
+import Link from 'next/link';
 import Planner from '@/components/Planner';
-import RouteMap from '@/components/RouteMap';
 import Crumbs from '@/components/Crumbs';
+import RouteMap from '@/components/RouteMap';
+import RouteCard from '@/components/RouteCard';
 import { CopyButton, SaveTrip } from '@/components/Small';
 import { getSession } from '@/lib/auth';
-import { CITIES, MODES, findRoutes, suggest, pick, fmtHours, inr, matchCity } from '@/lib/routes';
+import { CITIES, findRoutes, suggest, pick, fmtHours, inr, matchCity, stationsFor, alongRoute } from '@/lib/routes';
+import { flightFare, liveEnabled } from '@/lib/live';
 import { meta } from '@/lib/site';
 
 export const metadata = meta('Plan a journey', 'Enter your start, destination, extra stops, dates and budget. RouteX AI compares cheapest, fastest and connecting routes by train, bus, flight and ferry.', '/plan', true);
+const PREFS = ['cheapest', 'fastest', 'comfortable', 'fewest'];
 
-function Route({ label, r, n }) {
-  return (
-    <article className="route">
-      <header><h3 style={{ margin: 0 }}><span className="tag">{label}</span></h3><div><span className="stat">{inr(r.fare * n)}</span> <span className="muted sm">for {n} traveller{n > 1 ? 's' : ''} · {fmtHours(r.hours)} · {r.transfers} transfer{r.transfers === 1 ? '' : 's'}</span></div></header>
-      <RouteMap legs={r.legs} label="Route" />
-      {r.legs.map((l, i) => (
-        <div className="leg" key={i}>
-          <Icon name={l.mode} />
-          <span><strong>{l.from} to {l.to}</strong><br /><span className="muted sm">{MODES[l.mode]} · about {l.km} km</span></span>
-          <span><strong>{inr(l.fare)}</strong> each<br /><span className="muted sm">{fmtHours(l.hours)}</span></span>
-        </div>
-      ))}
-      <p className="muted sm" style={{ margin: '8px 0 0' }}>Estimate. Availability not confirmed: check that the service runs on your date, and confirm seats and fares with the official operator before you book. Includes about 3h wait per transfer.</p>
-    </article>
-  );
+async function liveMap(sets, n) {
+  const map = {};
+  if (!liveEnabled()) return map;
+  const jobs = new Map();
+  for (const { routes, date } of sets) {
+    if (!date) continue;
+    for (const o of routes) for (const l of o.route.legs) {
+      const k = `${l.from}|${l.to}|${date}`;
+      if (l.mode === 'flight' && !jobs.has(k) && jobs.size < 8) jobs.set(k, [l.from, l.to, date]);
+    }
+  }
+  await Promise.all([...jobs].map(async ([k, [a, b, d]]) => { const f = await flightFare(a, b, d, n); if (f) map[k] = f; }));
+  return map;
+}
+function withLive(route, map, date) {
+  if (!date) return route;
+  let any = false;
+  const legs = route.legs.map((l) => { const f = l.mode === 'flight' && map[`${l.from}|${l.to}|${date}`]; if (f) { any = true; return { ...l, fare: f, live: true }; } return l; });
+  return any ? { ...route, legs, fare: legs.reduce((s, l) => s + l.fare, 0) } : route;
 }
 
 export default async function Plan({ searchParams }) {
@@ -34,58 +41,106 @@ export default async function Plan({ searchParams }) {
   const stopText = (sp.stops || '').split(',').map((s) => s.trim()).filter(Boolean);
   const stops = stopText.map(matchCity).filter(Boolean);
   const unknown = [sp.from && !from && sp.from, sp.to && !to && sp.to, ...stopText.filter((s) => !matchCity(s))].filter(Boolean);
-  const n = Math.min(9, Math.max(1, parseInt(sp.n) || 1)), budget = parseInt(sp.budget) || 0, pref = ['cheapest', 'fastest', 'comfortable', 'fewest'].includes(sp.pref) ? sp.pref : 'cheapest';
+  const n = Math.min(9, Math.max(1, parseInt(sp.n) || 1)), budget = parseInt(sp.budget) || 0, pref = PREFS.includes(sp.pref) ? sp.pref : 'cheapest';
   const ok = from && to && from !== to && unknown.length === 0;
+  const q = (extra) => '/plan?' + new URLSearchParams(Object.fromEntries(Object.entries({ from, to, stops: extra.join(', '), date: sp.date, back: sp.back, n, budget: budget || '', pref }).filter(([, v]) => v))).toString();
 
   let body = null;
   if (ok) {
-    const out = suggest(findRoutes(from, to), pref);
-    const back = suggest(findRoutes(to, from), pref);
+    let out = suggest(findRoutes(from, to), pref);
+    let back = suggest(findRoutes(to, from), 'cheapest');
+    const lm = await liveMap([{ routes: out, date: sp.date }, { routes: back, date: sp.back }], n);
+    out = out.map((o) => ({ ...o, route: withLive(o.route, lm, sp.date) }));
+    back = back.map((o) => ({ ...o, route: withLive(o.route, lm, sp.back) }));
+
     const seq = [from, ...stops, to];
-    const extra = [];
-    for (let i = 0; i < seq.length - 2; i++) { const a = seq[i], b = seq[i + 1]; extra.push({ a, b, r: pick(findRoutes(a, b, 3), pref) }); }
-    // With stops, the outbound plan is the chain of legs ending at the destination
-    const lastLeg = stops.length ? pick(findRoutes(seq[seq.length - 2], to, 3), pref) : null;
-    const chain = stops.length ? [...extra, { a: seq[seq.length - 2], b: to, r: lastLeg }] : [];
+    const chain = stops.length ? seq.slice(0, -1).map((a, i) => ({ a, b: seq[i + 1], r: pick(findRoutes(a, seq[i + 1], 3), pref) })) : [];
     const goFare = stops.length ? chain.reduce((s, c) => s + (c.r?.fare || 0), 0) : out[0]?.route.fare || 0;
-    const backFare = back[0]?.route.fare || 0;
+    const retFare = back[0]?.route.fare || 0;
+    const sameWay = out[0]?.route.fare || 0;
+    const mapOut = stops.length ? chain.flatMap((c) => c.r?.legs || []) : out[0]?.route.legs || [];
+    const mapBack = back[0]?.route.legs || [];
+
     let days = 5;
     if (sp.date && sp.back) { const d = Math.round((new Date(sp.back) - new Date(sp.date)) / 864e5); if (d >= 1 && d <= 60) days = d; }
     const stay = [...stops, to];
     const nights = Object.fromEntries(stay.map((c) => [c, 1])); nights[to] = Math.max(1, days - stops.length);
     const totalNights = Object.values(nights).reduce((a, b) => a + b, 0);
-    const rooms = Math.ceil(n / 2), hotel = totalNights * rooms * 1500, food = (totalNights + 1) * n * 600;
-    const transport = (goFare + backFare) * n, total = transport + hotel + food;
-    const mapOut = stops.length ? chain.flatMap((c) => c.r?.legs || []) : out[0]?.route.legs || [];
-    const mapBack = back[0]?.route.legs || [];
+    const rooms = Math.ceil(n / 2), nightCost = rooms * 1500 + n * 600;
+    const hotel = totalNights * rooms * 1500, food = (totalNights + 1) * n * 600;
+    const transport = (goFare + retFare) * n, total = transport + hotel + food;
+
+    const rows = stops.length ? [] : out.map((o) => ({ label: o.label, route: o.route, total: (o.route.fare + retFare) * n + hotel + food, transport: (o.route.fare + retFare) * n }));
+    const cheapest = rows.length ? rows.reduce((a, b) => (b.total < a.total ? b : a)) : null;
+    const tips = [];
+    if (budget > 0) {
+      if (total <= budget) tips.push(`You are within budget with about ${inr(budget - total)} to spare.`);
+      else if (cheapest && cheapest.total <= budget) tips.push(`Choose “${cheapest.label}” to fit your budget: ${inr(cheapest.total)} in total.`);
+      else tips.push(`Over budget by about ${inr(total - budget)}. Each night you remove saves about ${inr(nightCost)}${cheapest ? `, and the cheapest route totals ${inr(cheapest.total)}` : ''}.`);
+    }
+
     const title = `${from} to ${to}${stops.length ? ' via ' + stops.join(', ') : ''}`;
-    const url = '/plan?' + new URLSearchParams(Object.fromEntries(Object.entries({ from, to, stops: stops.join(', '), date: sp.date, back: sp.back, n, budget: budget || '', pref }).filter(([, v]) => v))).toString();
-    const summary = `${title}. ${n} traveller(s). Transport about ${inr(transport)}, stay about ${inr(hotel)}, food about ${inr(food)}. Total about ${inr(total)}. Estimates only.`;
+    const url = q(stops);
+    const summary = `${title}. ${n} traveller(s). Transport about ${inr(transport)}, stay about ${inr(hotel)}, food about ${inr(food)}. Total about ${inr(total)}. Estimates unless marked Live.`;
+    const detours = alongRoute(mapOut, [from, to, ...stops]);
+    const saved = sameWay - retFare;
+    const stn = [[from, stationsFor(from)], [to, stationsFor(to)]].filter(([, s]) => s.length > 1);
+
     body = (
       <>
         <div className="card" style={{ marginBottom: 24 }}>
           <h2 style={{ marginBottom: 6 }}>{title}</h2>
-          <div className="grid g4">
+          <div className="grid g4 kpis">
             <div><span className="muted sm">Transport (both ways)</span><div className="stat">{inr(transport)}</div></div>
             <div><span className="muted sm">Stay, {totalNights} night{totalNights > 1 ? 's' : ''}</span><div className="stat">{inr(hotel)}</div></div>
             <div><span className="muted sm">Food</span><div className="stat">{inr(food)}</div></div>
-            <div><span className="muted sm">Estimated total</span><div className="stat">{inr(total)}</div></div>
+            <div><span className="muted sm">Estimated total</span><div className="stat big">{inr(total)}</div></div>
           </div>
-          {budget > 0 && <p className={`msg ${total <= budget ? 'ok' : 'err'}`} style={{ marginTop: 14 }}>{total <= budget ? `Within your ${inr(budget)} budget by about ${inr(budget - total)}.` : `Over your ${inr(budget)} budget by about ${inr(total - budget)}. Try the lowest cost option or fewer nights.`}</p>}
-          <p className="muted sm">Stay assumes ₹1,500 per room per night (two share a room) and food at ₹600 per person per day. All figures are estimates.</p>
+          {tips.map((t) => <p key={t} className={`msg ${budget && total > budget && !(cheapest && cheapest.total <= budget) ? 'err' : 'ok'}`} style={{ marginTop: 14 }}>{t}</p>)}
           <h3 style={{ marginTop: 18 }}>Your trip on the map</h3>
           <RouteMap legs={mapOut} back={mapBack} label="Trip overview" />
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><CopyButton text={summary} /><SaveTrip title={title} url={url} summary={summary} loggedIn={!!session} /><button className="btn line noprint" data-print>Print</button></div>
+          <p className="muted sm">Stay assumes ₹1,500 per room per night (two share a room) and food at ₹600 per person per day. Train, bus and ship fares are estimates. Flight fares marked Live come from a live price check.</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><CopyButton text={summary} /><SaveTrip title={title} url={url} summary={summary} loggedIn /><button className="btn line noprint" data-print>Print</button></div>
         </div>
 
+        {rows.length > 1 && (
+          <section className="card" style={{ marginBottom: 24 }}>
+            <h2>Budget optimizer: full trip cost by option</h2>
+            <div className="tablewrap"><table><thead><tr><th>Outward route</th><th>Time</th><th>Transport</th><th>Trip total</th><th>Budget</th></tr></thead><tbody>
+              {rows.map((r) => (
+                <tr key={r.label} className={cheapest === r ? 'best' : ''}>
+                  <td>{r.label}{cheapest === r && <span className="chip good">Lowest total</span>}</td><td>{fmtHours(r.route.hours)}</td><td>{inr(r.transport)}</td><td><strong>{inr(r.total)}</strong></td>
+                  <td>{budget ? (r.total <= budget ? 'Fits' : `Over by ${inr(r.total - budget)}`) : 'Not set'}</td>
+                </tr>))}
+            </tbody></table></div>
+          </section>
+        )}
+
         <h2>{stops.length ? 'Leg by leg to your destination' : `Getting to ${to}`}</h2>
-        {stops.length ? chain.map((c, i) => c.r ? <Route key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>) : out.length ? out.map((o) => <Route key={o.label} label={o.label} r={o.route} n={n} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}
+        {stops.length ? chain.map((c, i) => c.r ? <RouteCard key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>)
+          : out.length ? out.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} note={i === 0 ? 'Your priority' : ''} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}
 
         <h2 style={{ marginTop: 32 }}>Coming home from {to}</h2>
-        <p className="muted">Searched on its own, so it can differ from the outward trip.</p>
-        {back.map((o) => <Route key={o.label} label={o.label} r={o.route} n={n} />)}
+        <p className="msg ok">{saved > 0 ? `Return optimizer: the cheapest independent return saves about ${inr(saved * n)} compared with coming back the way you went.` : 'Return optimizer: the cheapest independent return costs about the same as coming back the way you went.'} The return is searched on its own and can use different cities and transport.</p>
+        {back.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} note={i === 0 ? 'Used in your total' : ''} />)}
 
-        <h2 style={{ marginTop: 32 }}>Stay plan</h2>
+        {stn.length > 0 && (
+          <section style={{ marginTop: 32 }}>
+            <h2>Nearby stations to check</h2>
+            <p className="muted">If seats are full from the main station, look at these too. Rail travel can start or end at any of them.</p>
+            <div className="grid g2">{stn.map(([c, s]) => <div className="feat" key={c}><h3>{c}</h3><p className="muted" style={{ margin: 0 }}>{s.join(' · ')}</p></div>)}</div>
+          </section>
+        )}
+
+        {detours.length > 0 && (
+          <section style={{ marginTop: 32 }}>
+            <h2>Worth a stop along the way</h2>
+            <div className="grid g3">{detours.map((d) => (
+              <div className="feat" key={d.city}><h3>{d.city}</h3><p className="muted sm" style={{ margin: '0 0 8px' }}>About {d.km} km from your route. {CITIES[d.city][3]}.</p><Link href={q([...stops, d.city])}>Add as a stop</Link></div>))}</div>
+          </section>
+        )}
+
+        <h2 style={{ marginTop: 32 }}>Stay plan and places to see</h2>
         <div className="tablewrap"><table><thead><tr><th>City</th><th>Nights</th><th>Places to see</th></tr></thead><tbody>
           {stay.map((c) => <tr key={c}><td>{c}</td><td>{nights[c]}</td><td>{CITIES[c][3]}</td></tr>)}
         </tbody></table></div>
@@ -107,7 +162,7 @@ export default async function Plan({ searchParams }) {
       <section className="sec" style={{ paddingTop: 24 }}>
         <div className="wrap">
           <h1>Plan your journey</h1>
-          <p className="lead">Fares and times are estimates from distance. Always confirm seats on the official site before you travel.</p>
+          <p className="lead">Train, bus and ship fares are estimates. Flight fares marked Live come from a live price check. Always confirm with the official operator before you travel.</p>
           <div className="grid" style={{ gridTemplateColumns: 'minmax(280px,360px) minmax(0,1fr)', alignItems: 'start' }} data-plan>
             <div className="noprint"><Planner v={{ from: sp.from, to: sp.to, stops: sp.stops, date: sp.date, back: sp.back, n: sp.n, budget: sp.budget, pref }} /></div>
             <div style={{ minWidth: 0 }}>{body || <div className="card"><h2>Where to?</h2><p className="muted">Fill in the form and your routes will appear here. Try Bhubaneswar to Rameswaram, or Siliguri to Kanyakumari.</p></div>}</div>
