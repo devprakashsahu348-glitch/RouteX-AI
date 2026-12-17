@@ -65,9 +65,9 @@ export default async function Plan({ searchParams }) {
 
   let body = null;
   if (ok) {
+    const { conf, intel } = await loadConf();
     let out = suggest(findRoutes(from, to, 4, intel), pref);
     let back = suggest(findRoutes(to, from, 4, intel), 'cheapest');
-    const { conf, intel } = await loadConf();
     const lm = await liveMap([{ routes: out, date: sp.date }, { routes: back, date: sp.back }], n);
     out = out.map((o) => ({ ...o, route: withLive(o.route, lm, sp.date) }));
     back = back.map((o) => ({ ...o, route: withLive(o.route, lm, sp.back) }));
