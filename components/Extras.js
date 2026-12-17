@@ -1,18 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Icon from './Icon';
 
 export default function Extras({ email, whatsapp, ga }) {
   const [p, setP] = useState(0);
-  const [top, setTop] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [consent, setConsent] = useState(true);
 
   useEffect(() => {
     const onScroll = () => {
       const h = document.documentElement;
       setP(h.scrollHeight - h.clientHeight > 0 ? (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 : 0);
-      setTop(h.scrollTop > 500);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -44,17 +40,6 @@ export default function Extras({ email, whatsapp, ga }) {
   return (
     <>
       <div className="progress" style={{ width: `${p}%` }} role="presentation" />
-      <div className="fabs">
-        {menu && (
-          <div className="pop">
-            <a href={`mailto:${email}`}><Icon name="mail" /> Email us</a>
-            {whatsapp && <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi RouteX AI, I need help with my trip.')}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" /> WhatsApp</a>}
-            <a href="/contact"><Icon name="pin" /> Contact form</a>
-          </div>
-        )}
-        <button className={`fab t${top ? ' show' : ''}`} aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="up" /></button>
-        <button className="fab c" aria-label="Contact us" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'chat'} /></button>
-      </div>
       {!consent && (
         <div className="cookie" role="dialog" aria-label="Cookie notice">
           <p>We use essential cookies to keep you logged in, and optional analytics cookies to improve RouteX AI. <a href="/cookies">Cookie policy</a></p>

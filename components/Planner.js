@@ -1,15 +1,26 @@
-import { CITIES } from '@/lib/routes';
+import CityPicker from './CityPicker';
+import { CITIES, IATA, stationsFor } from '@/lib/routes';
+
+// Built only from data we already hold: cities, the station lists and airport codes.
+const NAMES = new Set(Object.keys(CITIES).map((c) => c.toLowerCase()));
+const OPTIONS = (() => {
+  const out = [];
+  for (const c of Object.keys(CITIES)) out.push({ type: 'city', city: c, label: c, sub: 'City' });
+  for (const c of Object.keys(CITIES)) for (const st of stationsFor(c)) if (!NAMES.has(st.toLowerCase())) out.push({ type: 'station', city: c, label: st, sub: `Railway station · ${c}` });
+  for (const c of Object.keys(CITIES)) if (IATA[c]) out.push({ type: 'airport', city: c, label: `${c} Airport`, sub: `Airport · ${IATA[c]}`, code: IATA[c] });
+  return out;
+})();
+const POPULAR = ['Bhubaneswar', 'Delhi', 'Kolkata', 'Mumbai', 'Chennai', 'Bengaluru'];
 
 export default function Planner({ v = {}, locked = false }) {
   return (
     <form action="/plan" method="get" className="card" aria-label="Journey planner">
       {locked && <p className="msg ok" style={{ marginBottom: 14 }}>Log in or sign up free to plan your journey.</p>}
-      <datalist id="cities">{Object.keys(CITIES).map((c) => <option key={c} value={c} />)}</datalist>
       <div className="row2">
-        <div className="f"><label htmlFor="from">From</label><input id="from" name="from" list="cities" required defaultValue={v.from} placeholder="Bhubaneswar" autoComplete="off" /></div>
-        <div className="f"><label htmlFor="to">To</label><input id="to" name="to" list="cities" required defaultValue={v.to} placeholder="Rameswaram" autoComplete="off" /></div>
+        <div className="f"><label htmlFor="from">From</label><CityPicker id="from" name="from" label="start city" options={OPTIONS} popular={POPULAR} value={v.from || ''} placeholder="Start city" required /></div>
+        <div className="f"><label htmlFor="to">To</label><CityPicker id="to" name="to" label="destination" options={OPTIONS} popular={POPULAR} value={v.to || ''} placeholder="Destination" required /></div>
       </div>
-      <div className="f"><label htmlFor="stops">Extra stops (optional, comma separated)</label><input id="stops" name="stops" list="cities" defaultValue={v.stops} placeholder="Madurai, Kanyakumari" /></div>
+      <div className="f"><label htmlFor="stops">Extra stops (optional, up to 4)</label><CityPicker id="stops" name="stops" label="extra stop" options={OPTIONS} popular={POPULAR} value={v.stops || ''} multi /></div>
       <div className="row2">
         <div className="f"><label htmlFor="date">Leave on</label><input id="date" name="date" type="date" defaultValue={v.date} /></div>
         <div className="f"><label htmlFor="back">Return on</label><input id="back" name="back" type="date" defaultValue={v.back} /></div>
