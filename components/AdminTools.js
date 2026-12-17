@@ -12,7 +12,7 @@ export function ReportActions({ id, status }) {
   const set = (s) => send('/api/admin/reports', 'PATCH', { id, status: s }).catch((e) => setErr(e.message));
   return (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-      {['open', 'reviewed', 'resolved'].filter((s) => s !== status).map((s) => <button key={s} className="btn line" type="button" onClick={() => set(s)}>{s === 'open' ? 'Reopen' : `Mark ${s}`}</button>)}
+      {[['investigating', 'Investigate'], ['resolved', 'Resolve'], ['rejected', 'Reject'], ['open', 'Reopen']].filter(([s]) => s !== (status === 'reviewed' ? 'investigating' : status)).map(([s, t]) => <button key={s} className="btn line" type="button" onClick={() => set(s)}>{t}</button>)}
       {err && <span className="msg err">{err}</span>}
     </div>
   );

@@ -18,7 +18,7 @@ async function loadConf() {
   try {
     const sql = await ready();
     const v = await sql`SELECT from_city, to_city, mode FROM verified_links`;
-    const r = await sql`SELECT from_city, to_city, mode FROM route_reports WHERE status = 'open' GROUP BY 1, 2, 3`;
+    const r = await sql`SELECT from_city, to_city, mode FROM route_reports WHERE status IN ('open', 'investigating', 'reviewed') GROUP BY 1, 2, 3`;
     const conf = {};
     v.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'verified'; });
     r.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'reported'; });
