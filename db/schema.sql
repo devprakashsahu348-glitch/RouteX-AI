@@ -16,3 +16,11 @@ create table if not exists messages (
   id serial primary key, name text, email text, subject text, message text,
   utm jsonb, created_at timestamptz default now());
 
+
+create table if not exists route_reports (
+  id serial primary key, user_id int references users(id) on delete set null,
+  from_city text not null, to_city text not null, mode text not null, kind text not null,
+  description text, page text, status text not null default 'open', created_at timestamptz default now());
+create table if not exists verified_links (
+  id serial primary key, from_city text not null, to_city text not null, mode text not null,
+  note text, verified_at timestamptz default now(), unique (from_city, to_city, mode));

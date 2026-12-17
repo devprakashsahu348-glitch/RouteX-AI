@@ -6,12 +6,25 @@ import RouteMap from '@/components/RouteMap';
 import RouteCard from '@/components/RouteCard';
 import { CopyButton, SaveTrip } from '@/components/Small';
 import { getSession } from '@/lib/auth';
-import { CITIES, findRoutes, suggest, pick, fmtHours, inr, matchCity, stationsFor, alongRoute } from '@/lib/routes';
+import { ready } from '@/lib/db';
+import { CITIES, linkKey, findRoutes, suggest, pick, fmtHours, inr, matchCity, stationsFor, alongRoute } from '@/lib/routes';
 import { flightFare, liveEnabled } from '@/lib/live';
 import { meta } from '@/lib/site';
 
 export const metadata = meta('Plan a journey', 'Enter your start, destination, extra stops, dates and budget. RouteX AI compares cheapest, fastest and connecting routes by train, bus, flight and ferry.', '/plan', true);
 const PREFS = ['cheapest', 'fastest', 'comfortable', 'fewest'];
+
+async function loadConf() {
+  try {
+    const sql = await ready();
+    const v = await sql`SELECT from_city, to_city, mode FROM verified_links`;
+    const r = await sql`SELECT from_city, to_city, mode FROM route_reports WHERE status = 'open' GROUP BY 1, 2, 3`;
+    const conf = {};
+    v.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'verified'; });
+    r.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'reported'; });
+    return conf;
+  } catch { return {}; }
+}
 
 async function liveMap(sets, n) {
   const map = {};
@@ -51,6 +64,7 @@ export default async function Plan({ searchParams }) {
   if (ok) {
     let out = suggest(findRoutes(from, to), pref);
     let back = suggest(findRoutes(to, from), 'cheapest');
+    const conf = await loadConf();
     const lm = await liveMap([{ routes: out, date: sp.date }, { routes: back, date: sp.back }], n);
     out = out.map((o) => ({ ...o, route: withLive(o.route, lm, sp.date) }));
     back = back.map((o) => ({ ...o, route: withLive(o.route, lm, sp.back) }));
@@ -121,12 +135,12 @@ export default async function Plan({ searchParams }) {
         )}
 
         <h2>{stops.length ? 'Leg by leg to your destination' : `Getting to ${to}`}</h2>
-        {stops.length ? chain.map((c, i) => c.r ? <RouteCard key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>)
-          : out.length ? out.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} note={i === 0 ? 'Your priority' : ''} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}
+        {stops.length ? chain.map((c, i) => c.r ? <RouteCard key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} conf={conf} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>)
+          : out.length ? out.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} conf={conf} note={i === 0 ? 'Your priority' : ''} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}
 
         <h2 style={{ marginTop: 32 }}>Coming home from {to}</h2>
         <p className="msg ok">{saved > 0 ? `Return optimizer: the cheapest independent return saves about ${inr(saved * n)} compared with coming back the way you went.` : 'Return optimizer: the cheapest independent return costs about the same as coming back the way you went.'} The return is searched on its own and can use different cities and transport.</p>
-        {back.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} note={i === 0 ? 'Used in your total' : ''} />)}
+        {back.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} conf={conf} note={i === 0 ? 'Used in your total' : ''} />)}
 
         {stn.length > 0 && (
           <section style={{ marginTop: 32 }}>
