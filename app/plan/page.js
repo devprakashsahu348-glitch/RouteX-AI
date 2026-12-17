@@ -15,15 +15,18 @@ export const metadata = meta('Plan a journey', 'Enter your start, destination, e
 const PREFS = ['cheapest', 'fastest', 'comfortable', 'fewest'];
 
 async function loadConf() {
+  const empty = { conf: {}, intel: { blocked: new Set(), reports: {}, verified: new Set() } };
   try {
     const sql = await ready();
     const v = await sql`SELECT from_city, to_city, mode FROM verified_links`;
-    const r = await sql`SELECT from_city, to_city, mode FROM route_reports WHERE status IN ('open', 'investigating', 'reviewed') GROUP BY 1, 2, 3`;
-    const conf = {};
-    v.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'verified'; });
-    r.forEach((x) => { conf[linkKey(x.from_city, x.to_city, x.mode)] = 'reported'; });
-    return conf;
-  } catch { return {}; }
+    const r = await sql`SELECT from_city, to_city, mode, count(DISTINCT COALESCE(user_id, -id))::int AS n FROM route_reports WHERE status IN ('open', 'investigating', 'reviewed') GROUP BY 1, 2, 3`;
+    const bl = await sql`SELECT from_city, to_city, mode FROM blocked_links`;
+    const conf = {}, reports = {}, verified = new Set(), blocked = new Set();
+    v.forEach((x) => { const k = linkKey(x.from_city, x.to_city, x.mode); conf[k] = 'verified'; verified.add(k); });
+    r.forEach((x) => { const k = linkKey(x.from_city, x.to_city, x.mode); conf[k] = 'reported'; reports[k] = (reports[k] || 0) + x.n; });
+    bl.forEach((x) => blocked.add(linkKey(x.from_city, x.to_city, x.mode)));
+    return { conf, intel: { blocked, reports, verified } };
+  } catch { return empty; }
 }
 
 async function liveMap(sets, n) {
@@ -62,15 +65,15 @@ export default async function Plan({ searchParams }) {
 
   let body = null;
   if (ok) {
-    let out = suggest(findRoutes(from, to), pref);
-    let back = suggest(findRoutes(to, from), 'cheapest');
-    const conf = await loadConf();
+    let out = suggest(findRoutes(from, to, 4, intel), pref);
+    let back = suggest(findRoutes(to, from, 4, intel), 'cheapest');
+    const { conf, intel } = await loadConf();
     const lm = await liveMap([{ routes: out, date: sp.date }, { routes: back, date: sp.back }], n);
     out = out.map((o) => ({ ...o, route: withLive(o.route, lm, sp.date) }));
     back = back.map((o) => ({ ...o, route: withLive(o.route, lm, sp.back) }));
 
     const seq = [from, ...stops, to];
-    const chain = stops.length ? seq.slice(0, -1).map((a, i) => ({ a, b: seq[i + 1], r: pick(findRoutes(a, seq[i + 1], 3), pref) })) : [];
+    const chain = stops.length ? seq.slice(0, -1).map((a, i) => ({ a, b: seq[i + 1], r: pick(findRoutes(a, seq[i + 1], 3, intel), pref) })) : [];
     const goFare = stops.length ? chain.reduce((s, c) => s + (c.r?.fare || 0), 0) : out[0]?.route.fare || 0;
     const retFare = back[0]?.route.fare || 0;
     const sameWay = out[0]?.route.fare || 0;
@@ -134,6 +137,7 @@ export default async function Plan({ searchParams }) {
           </section>
         )}
 
+        {intel.blocked.size > 0 && <p className="muted sm">Connections found to be incorrect after review are left out of the results.</p>}
         <h2>{stops.length ? 'Leg by leg to your destination' : `Getting to ${to}`}</h2>
         {stops.length ? chain.map((c, i) => c.r ? <RouteCard key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} conf={conf} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>)
           : out.length ? out.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} conf={conf} note={i === 0 ? 'Your priority' : ''} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}

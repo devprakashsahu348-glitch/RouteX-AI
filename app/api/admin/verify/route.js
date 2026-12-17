@@ -14,8 +14,11 @@ export async function POST(req) {
     if (b.action !== 'unverify' && note.length < 10) return fail('Write how you checked this connection (at least 10 characters).');
     const sql = await ready();
     if (b.action === 'unverify') await sql`DELETE FROM verified_links WHERE from_city = ${a} AND to_city = ${c} AND mode = ${mode}`;
-    else await sql`INSERT INTO verified_links (from_city, to_city, mode, note) VALUES (${a}, ${c}, ${mode}, ${note})
+    else {
+      await sql`DELETE FROM blocked_links WHERE from_city = ${a} AND to_city = ${c} AND mode = ${mode}`;
+      await sql`INSERT INTO verified_links (from_city, to_city, mode, note) VALUES (${a}, ${c}, ${mode}, ${note})
       ON CONFLICT (from_city, to_city, mode) DO UPDATE SET note = EXCLUDED.note, verified_at = now()`;
+    }
     return ok('Saved.');
   } catch (e) { console.error('admin verify', e); return fail('Could not save.', 500); }
 }

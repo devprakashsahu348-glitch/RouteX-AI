@@ -7,12 +7,20 @@ async function send(url, method, body) {
   location.reload();
 }
 
-export function ReportActions({ id, status }) {
+export function ReportActions({ id, status, from, to, mode }) {
   const [err, setErr] = useState('');
+  const [ask, setAsk] = useState(false);
+  const [note, setNote] = useState('');
   const set = (s) => send('/api/admin/reports', 'PATCH', { id, status: s }).catch((e) => setErr(e.message));
   return (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {[['investigating', 'Investigate'], ['resolved', 'Resolve'], ['rejected', 'Reject'], ['open', 'Reopen']].filter(([s]) => s !== (status === 'reviewed' ? 'investigating' : status)).map(([s, t]) => <button key={s} className="btn line" type="button" onClick={() => set(s)}>{t}</button>)}
+      <button className="btn danger" type="button" onClick={() => setAsk(!ask)}>Confirm incorrect and hide</button>
+      {ask && (
+        <div style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why is it incorrect? (evidence, at least 10 characters)" maxLength={200} aria-label="Reason" style={{ flex: '1 1 260px' }} />
+          <button className="btn danger" type="button" onClick={() => send('/api/admin/block', 'POST', { from, to, mode, note, reportId: id, action: 'block' }).catch((e) => setErr(e.message))}>Hide this connection</button>
+        </div>)}
       {err && <span className="msg err">{err}</span>}
     </div>
   );
@@ -34,4 +42,8 @@ export function VerifyForm({ cities, modes }) {
 
 export function Unverify({ from, to, mode }) {
   return <button className="btn line" type="button" onClick={() => send('/api/admin/verify', 'POST', { from, to, mode, action: 'unverify' })}>Remove</button>;
+}
+
+export function Unblock({ from, to, mode }) {
+  return <button className="btn line" type="button" onClick={() => send('/api/admin/block', 'POST', { from, to, mode, action: 'unblock' })}>Restore</button>;
 }
