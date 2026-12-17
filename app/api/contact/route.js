@@ -7,7 +7,7 @@ import { fail, ok, clean, cleanUtm } from '@/lib/api';
 export async function POST(req) {
   try {
     const b = await req.json();
-    const name = clean(b.name, 80), email = clean(b.email, 254).toLowerCase(), subject = clean(b.subject, 120), message = clean(b.message, 3000);
+    const name = clean(b.name, 80), email = clean(b.email, 254).toLowerCase(), subject = clean(b.subject, 120).replace(/[\r\n]+/g, ' '), message = clean(b.message, 3000);
     if (name.length < 2 || !subject || message.length < 10) return fail('Fill in your name, a subject and a message of at least 10 characters.');
     if (!validEmail(email)) return fail('Enter a valid email address.');
     const sql = await ready();

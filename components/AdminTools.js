@@ -21,11 +21,11 @@ export function ReportActions({ id, status }) {
 export function VerifyForm({ cities, modes }) {
   const [err, setErr] = useState('');
   return (
-    <form className="row2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }} onSubmit={(e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.currentTarget)); send('/api/admin/verify', 'POST', { ...d, action: 'verify' }).catch((x) => setErr(x.message)); }}>
+    <form className="row2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }} onSubmit={(e) => { e.preventDefault(); setErr(''); const d = Object.fromEntries(new FormData(e.currentTarget)); send('/api/admin/verify', 'POST', { ...d, action: 'verify' }).catch((x) => setErr(x.message)); }}>
       <select name="from" aria-label="From city" required>{cities.map((c) => <option key={c}>{c}</option>)}</select>
       <select name="to" aria-label="To city" required defaultValue={cities[1]}>{cities.map((c) => <option key={c}>{c}</option>)}</select>
       <select name="mode" aria-label="Transport type">{modes.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-      <input name="note" placeholder="How you checked it" maxLength={200} aria-label="Note" />
+      <input name="note" placeholder="Evidence: how and where you checked it" required minLength={10} maxLength={200} aria-label="Evidence" />
       <button className="btn" type="submit">Mark verified</button>
       {err && <p className="msg err">{err}</p>}
     </form>

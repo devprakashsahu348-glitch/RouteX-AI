@@ -24,3 +24,5 @@ create table if not exists route_reports (
 create table if not exists verified_links (
   id serial primary key, from_city text not null, to_city text not null, mode text not null,
   note text, verified_at timestamptz default now(), unique (from_city, to_city, mode));
+
+alter table users add column if not exists pw_changed_at timestamptz;

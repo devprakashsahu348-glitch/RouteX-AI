@@ -2,7 +2,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import Planner from '@/components/Planner';
 import { ready } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { strictSession } from '@/lib/auth';
 import { DeleteTrip } from '@/components/Small';
 import { meta } from '@/lib/site';
 export const metadata = meta('My trips', 'Your saved RouteX AI journeys.', '/dashboard', true);
@@ -10,7 +11,8 @@ export const metadata = meta('My trips', 'Your saved RouteX AI journeys.', '/das
 const when = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default async function Dashboard() {
-  const s = await getSession();
+  const s = await strictSession();
+  if (!s) redirect('/login?next=/dashboard');
   const sql = await ready();
   const trips = await sql`SELECT id, title, url, summary, created_at FROM trips WHERE user_id = ${s.uid} ORDER BY created_at DESC LIMIT 50`;
   const first = String(s.name || '').split(' ')[0];

@@ -31,7 +31,7 @@ export default async function AdminReports() {
         <article className="route" key={r.id}>
           <header><div><span className="tag">{r.from_city} to {r.to_city} · {MODES[r.mode]}</span> <span className={`chip ${r.status === 'open' ? '' : 'good'}`}>{r.status}</span></div><span className="muted sm">{when(r.created_at)}</span></header>
           <p style={{ margin: '0 0 6px' }}><strong>{KIND[r.kind]}</strong>{r.description ? `: ${r.description}` : ''}</p>
-          <p className="muted sm">From {r.email || 'a deleted account'}{r.page ? <> · <a href={r.page}>plan page</a></> : ''}</p>
+          <p className="muted sm">From {r.email || 'a deleted account'}{r.page && r.page.startsWith('/plan?') ? <> · <a href={r.page}>plan page</a></> : ''}</p>
           <ReportActions id={r.id} status={r.status} />
         </article>))}
     </div></section>

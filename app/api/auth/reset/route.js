@@ -14,7 +14,7 @@ export async function POST(req) {
     const hash = crypto.createHash('sha256').update(token).digest('hex');
     const used = await sql`UPDATE reset_tokens SET used_at = now() WHERE token_hash = ${hash} AND used_at IS NULL AND expires_at > now() RETURNING user_id`;
     if (!used.length) return fail('This reset link has expired or was already used. Request a new one.', 410);
-    await sql`UPDATE users SET password_hash = ${await hashPassword(b.password)} WHERE id = ${used[0].user_id}`;
+    await sql`UPDATE users SET password_hash = ${await hashPassword(b.password)}, pw_changed_at = now() WHERE id = ${used[0].user_id}`;
     return ok('Password updated. Taking you to log in.');
   } catch (e) { console.error('reset', e); return fail('We could not update your password. Please try again.', 500); }
 }
