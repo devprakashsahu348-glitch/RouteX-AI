@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import Planner from '@/components/Planner';
 import Faq from '@/components/Faq';
+import Legend from '@/components/Legend';
 import { meta } from '@/lib/site';
 import { getSession } from '@/lib/auth';
 
@@ -12,7 +13,7 @@ const features = [
   ['route', 'Routes that connect', 'No direct train? RouteX AI searches up to four connected legs across trains, buses, flights and ferries.'],
   ['wallet', 'Budget in view', 'See the fare for every leg and the total for all travellers against the budget you set.'],
   ['flight', 'Return by a different way', 'The trip home is searched on its own, so it can be cheaper than going back the way you came.'],
-  ['shield', 'Honest about availability', 'Every result is marked as an estimate. Confirm seats and price with the official operator before you book.'],
+  ['shield', 'Honest about availability', 'Each result is labelled ESTIMATED, LIVE (flight prices only) or Verified, and availability is never confirmed. Check with the official operator before you book.'],
 ];
 
 export default async function Home() {
@@ -38,6 +39,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <section className="sec"><div className="wrap"><Legend /></div></section>
       <section className="sec alt">
         <div className="wrap grid g2" style={{ alignItems: 'center' }}>
           <div>

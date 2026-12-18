@@ -4,6 +4,7 @@ import Planner from '@/components/Planner';
 import Crumbs from '@/components/Crumbs';
 import RouteMap from '@/components/RouteMap';
 import RouteCard from '@/components/RouteCard';
+import Legend from '@/components/Legend';
 import { CopyButton, SaveTrip } from '@/components/Small';
 import { getSession } from '@/lib/auth';
 import { ready } from '@/lib/db';
@@ -138,6 +139,7 @@ export default async function Plan({ searchParams }) {
         )}
 
         {intel.blocked.size > 0 && <p className="muted sm">Connections found to be incorrect after review are left out of the results.</p>}
+        <div className="noprint" style={{ marginBottom: 20 }}><Legend /></div>
         <h2>{stops.length ? 'Leg by leg to your destination' : `Getting to ${to}`}</h2>
         {stops.length ? chain.map((c, i) => c.r ? <RouteCard key={i} label={`Leg ${i + 1}: ${c.a} to ${c.b}`} r={c.r} n={n} conf={conf} /> : <p key={i} className="msg err">No route found from {c.a} to {c.b}.</p>)
           : out.length ? out.map((o, i) => <RouteCard key={o.label} label={o.label} r={o.route} n={n} conf={conf} note={i === 0 ? 'Your priority' : ''} />) : <p className="msg err">No connected route found within four legs. Try a nearby city.</p>}
